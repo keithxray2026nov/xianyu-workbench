@@ -1,0 +1,17 @@
+{
+  "name": "xianyu-local-workbench",
+  "version": "1.1.6",
+  "type": "module",
+  "main": "desktop.cjs",
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "dependencies": {
+    "playwright-core": "1.65.2"
+  },
+  "description": "Local desktop workbench to collect Xianyu listings, edit drafts, and fill the publish form.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  }
+}

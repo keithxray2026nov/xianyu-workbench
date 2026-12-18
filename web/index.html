@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>闲鱼采集与上架</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" type="module"></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <strong class="brand"><span class="brand-mark" aria-hidden="true">鱼</span>闲鱼采集与上架</strong>
+    <nav aria-label="切换功能">
+      <button type="button" data-tab="publish" aria-pressed="true"><span class="nav-icon icon-library" aria-hidden="true"></span>商品库</button>
+      <button type="button" data-tab="collect" aria-pressed="false"><span class="nav-icon icon-collect" aria-hidden="true"></span>采集</button>
+      <button type="button" data-tab="website" aria-pressed="false"><span class="nav-icon icon-web" aria-hidden="true"></span>闲鱼网页</button>
+    </nav>
+    <button type="button" id="quit">退出工具</button>
+  </aside>
+  <main>
+    <header>
+      <h1 id="view-title">商品库</h1>
+    </header>
+    <section id="publish">
+      <div class="library-tools">
+        <input id="product-search" type="search" aria-label="搜索商品" placeholder="搜索标题、文案或标签">
+        <div class="library-filters" role="group" aria-label="筛选商品">
+          <button type="button" data-filter="all" aria-pressed="true">全部</button>
+          <button type="button" data-filter="ready" aria-pressed="false">待发布</button>
+          <button type="button" data-filter="missing" aria-pressed="false">待补资料</button>
+          <button type="button" data-filter="published" aria-pressed="false">已发布</button>
+        </div>
+      </div>
+      <div class="library-bar">
+        <label class="selection"><input type="checkbox" id="select-all"> 全选当前列表</label>
+        <span id="selected-count">已选 0 条</span>
+        <button type="button" id="new-draft">新建商品</button>
+        <button type="button" id="stop-queue" hidden>停止队列</button>
+        <button type="button" class="primary" id="publish-selected" disabled>发布所选</button>
+      </div>
+      <p id="queue-status" class="status" role="status" hidden></p>
+      <div id="products"></div>
+      <dialog id="gallery" aria-labelledby="gallery-title">
+        <div class="gallery-header">
+          <h2 id="gallery-title">商品图片</h2>
+          <button type="button" id="close-gallery">关闭</button>
+        </div>
+        <div class="gallery-stage">
+          <img id="gallery-image" alt="">
+          <p id="gallery-error" hidden>图片无法读取，请重新采集。</p>
+        </div>
+        <div class="gallery-controls">
+          <button type="button" id="gallery-prev">上一张</button>
+          <span id="gallery-count" aria-live="polite"></span>
+          <button type="button" id="gallery-next">下一张</button>
+        </div>
+        <div id="gallery-thumbs" class="images"></div>
+      </dialog>
+      <dialog id="editor">
+      <form id="draft" class="panel">
+        <div class="editor-heading"><h2 id="editor-title">商品资料</h2><button type="button" id="close-editor">关闭</button></div>
+        <input type="hidden" name="draftId" id="draft-id">
+        <div class="editor-body">
+        <section class="editor-fields" aria-label="商品信息">
+        <details id="editor-import">
+          <summary>从采集记录或文件导入</summary>
+          <div class="row">
+          <label for="item">已采集的商品</label>
+          <select id="item" name="item"><option value="">手动填写</option></select>
+          </div>
+          <div class="row">
+          <label for="import">导入商品资料</label>
+          <input id="import" type="file" accept=".json,application/json">
+          </div>
+        </details>
+        <div class="row">
+          <label for="title">商品标题</label>
+          <input id="title" name="title" maxlength="150" placeholder="可选，放在闲鱼描述开头">
+        </div>
+        <div class="editor-prices">
+          <div class="row">
+            <label for="price">售价（元）</label>
+            <input id="price" name="price" type="number" min="0.01" step="0.01" max="99999999.99" placeholder="待定价">
+          </div>
+          <div class="row">
+            <label for="original-price">原价（元）</label>
+            <input id="original-price" name="originalPrice" type="number" min="0.01" step="0.01" max="99999999.99" placeholder="选填">
+          </div>
+        </div>
+        <div class="row">
+          <label for="description">商品文案</label>
+          <textarea id="description" name="description" rows="8" placeholder="填写商品描述"></textarea>
+        </div>
+        </section>
+        <section class="editor-fields editor-media" aria-label="图片和商品参数">
+        <div class="row">
+          <label for="photos">商品图片 <span id="editor-photo-count"></span></label>
+          <div id="draft-images" class="images" hidden></div>
+          <p id="editor-no-photos" class="photo-empty">暂无图片</p>
+          <input id="photos" name="photos" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple aria-describedby="photos-hint">
+          <p id="photos-hint" class="hint">新选图片会替换原图。最多 9 张，每张不超过 10 MB。</p>
+          <label id="clear-images-label" class="check" hidden><input type="checkbox" name="clearImages" value="yes"> 清除原图</label>
+        </div>
+        <div class="row">
+          <label for="attributes">商品参数</label>
+          <textarea id="attributes" name="attributes" rows="4" placeholder="选填，发布时附在文案后"></textarea>
+        </div>
+        <div class="row">
+          <label for="tags">标签</label>
+          <input id="tags" name="tags" placeholder="用逗号分隔，发布时放入商品文案">
+        </div>
+        </section>
+        </div>
+        <footer class="editor-footer">
+          <p id="publish-status" class="status" role="status" hidden></p>
+          <ul id="fill-results" class="results" hidden></ul>
+          <div class="actions">
+            <button type="button" id="fill">填入闲鱼发布页</button>
+            <button type="submit" class="primary" id="save-draft">保存商品</button>
+          </div>
+        </footer>
+      </form>
+      </dialog>
+    </section>
+    <section id="collect" hidden>
+      <form id="collect-form" class="panel">
+        <div class="row">
+          <label for="links">闲鱼网页版链接</label>
+          <textarea id="links" rows="5" required placeholder="粘贴商品链接或卖家主页链接，每行一个"></textarea>
+        </div>
+        <div class="row">
+          <label for="limit">采集数量上限</label>
+          <input id="limit" type="number" min="0" step="1" max="1000" value="0" required aria-describedby="limit-hint">
+        </div>
+        <p id="limit-hint" class="hint">0 表示不限。保存网页能读取的标题、文案、售价和图片。</p>
+        <div class="actions">
+          <button type="submit" class="primary" id="collect-start">开始采集</button>
+          <button type="button" data-collect-action="pause" disabled>暂停</button>
+          <button type="button" data-collect-action="resume" disabled>继续</button>
+          <button type="button" data-collect-action="stop" disabled>停止</button>
+          <button type="button" id="open-folder">打开采集目录</button>
+        </div>
+        <p id="collect-status" class="status" role="status">等待采集</p>
+        <ul id="logs" class="results"></ul>
+      </form>
+    </section>
+    <section id="website" hidden aria-label="闲鱼网页">
+      <p id="website-status" class="status" role="status">正在打开闲鱼网页…</p>
+    </section>
+  </main>
+</body>
+</html>
